@@ -1,0 +1,4 @@
+file,speed_kmh,f0_hz,distance_m,snr_db,fs,seed
+synthetic_passby_40kmh.wav,40,180,8,15,16000,100
+synthetic_passby_80kmh.wav,80,220,12,15,16000,101
+synthetic_passby_120kmh.wav,120,260,16,15,16000,102

@@ -1,0 +1,110 @@
+numpy 2.4.6, python 3.11.5
+E0  demo pass-by at 72 km/h, SNR 15 dB
+    true v = 72.000 km/h, estimated = 71.703 km/h, error = 0.413 %
+    fa = 233.560 Hz (true 233.613), fr = 207.938 Hz (true 207.886)
+    t_pass = 3.040 s (true 3.029), d_est = 9.92 m (true 10.00)
+    (0.4 s)
+E1  error vs SNR for three peak-interpolation methods (10 seeds each)
+              none  SNR  -10 dB  mean |err|  87.433 %  (std 157.488)
+              none  SNR   -5 dB  mean |err|  10.480 %  (std 0.242)
+              none  SNR    0 dB  mean |err|  10.509 %  (std 0.171)
+              none  SNR    5 dB  mean |err|  10.553 %  (std 0.101)
+              none  SNR   10 dB  mean |err|  10.544 %  (std 0.067)
+              none  SNR   15 dB  mean |err|  10.531 %  (std 0.069)
+              none  SNR   20 dB  mean |err|  10.491 %  (std 0.044)
+              none  SNR   30 dB  mean |err|  10.478 %  (std 0.031)
+         parabolic  SNR  -10 dB  mean |err|  81.617 %  (std 159.110)
+         parabolic  SNR   -5 dB  mean |err|   1.678 %  (std 0.123)
+         parabolic  SNR    0 dB  mean |err|   1.642 %  (std 0.063)
+         parabolic  SNR    5 dB  mean |err|   1.635 %  (std 0.038)
+         parabolic  SNR   10 dB  mean |err|   1.636 %  (std 0.022)
+         parabolic  SNR   15 dB  mean |err|   1.637 %  (std 0.011)
+         parabolic  SNR   20 dB  mean |err|   1.640 %  (std 0.005)
+         parabolic  SNR   30 dB  mean |err|   1.642 %  (std 0.002)
+     log-parabolic  SNR  -10 dB  mean |err|  80.405 %  (std 159.272)
+     log-parabolic  SNR   -5 dB  mean |err|   0.256 %  (std 0.140)
+     log-parabolic  SNR    0 dB  mean |err|   0.351 %  (std 0.080)
+     log-parabolic  SNR    5 dB  mean |err|   0.382 %  (std 0.044)
+     log-parabolic  SNR   10 dB  mean |err|   0.389 %  (std 0.025)
+     log-parabolic  SNR   15 dB  mean |err|   0.389 %  (std 0.013)
+     log-parabolic  SNR   20 dB  mean |err|   0.387 %  (std 0.006)
+     log-parabolic  SNR   30 dB  mean |err|   0.385 %  (std 0.002)
+    (5.0 s)
+E2  error vs FFT length
+              none  N=   512 (bin  31.25 Hz)  mean |err| 100.000 %
+              none  N=  1024 (bin  15.62 Hz)  mean |err|  32.547 %
+              none  N=  2048 (bin   7.81 Hz)  mean |err|   5.685 %
+              none  N=  4096 (bin   3.91 Hz)  mean |err|  10.525 %
+              none  N=  8192 (bin   1.95 Hz)  mean |err|   5.331 %
+              none  N= 16384 (bin   0.98 Hz)  mean |err|   0.262 %
+     log-parabolic  N=   512 (bin  31.25 Hz)  mean |err|   2.373 %
+     log-parabolic  N=  1024 (bin  15.62 Hz)  mean |err|   1.622 %
+     log-parabolic  N=  2048 (bin   7.81 Hz)  mean |err|   0.189 %
+     log-parabolic  N=  4096 (bin   3.91 Hz)  mean |err|   0.389 %
+     log-parabolic  N=  8192 (bin   1.95 Hz)  mean |err|   0.416 %
+     log-parabolic  N= 16384 (bin   0.98 Hz)  mean |err|   0.783 %
+    (1.3 s)
+E3  error vs true speed: plain k-means, gated k-means, least-squares fit
+     plain  v=  10 km/h  mean |err| 65.895 %  bias -65.895 %
+     gated  v=  10 km/h  mean |err| 52.601 %  bias -52.601 %
+       fit  v=  10 km/h  mean |err|  4.415 %  bias  -4.415 %
+     plain  v=  20 km/h  mean |err| 44.331 %  bias -44.331 %
+     gated  v=  20 km/h  mean |err| 19.197 %  bias -19.197 %
+       fit  v=  20 km/h  mean |err|  3.111 %  bias  +3.111 %
+     plain  v=  30 km/h  mean |err| 33.612 %  bias -33.612 %
+     gated  v=  30 km/h  mean |err| 14.198 %  bias -14.198 %
+       fit  v=  30 km/h  mean |err|  1.214 %  bias  -1.214 %
+     plain  v=  40 km/h  mean |err| 26.317 %  bias -26.317 %
+     gated  v=  40 km/h  mean |err|  9.705 %  bias  -9.705 %
+       fit  v=  40 km/h  mean |err|  0.850 %  bias  +0.850 %
+     plain  v=  60 km/h  mean |err| 18.641 %  bias -18.641 %
+     gated  v=  60 km/h  mean |err|  7.130 %  bias  -7.130 %
+       fit  v=  60 km/h  mean |err|  0.421 %  bias  +0.421 %
+     plain  v=  80 km/h  mean |err| 14.474 %  bias -14.474 %
+     gated  v=  80 km/h  mean |err|  5.306 %  bias  -5.306 %
+       fit  v=  80 km/h  mean |err|  0.179 %  bias  +0.179 %
+     plain  v= 100 km/h  mean |err| 11.855 %  bias -11.855 %
+     gated  v= 100 km/h  mean |err|  4.211 %  bias  -4.211 %
+       fit  v= 100 km/h  mean |err|  0.068 %  bias  +0.068 %
+     plain  v= 120 km/h  mean |err|  9.970 %  bias  -9.970 %
+     gated  v= 120 km/h  mean |err|  3.499 %  bias  -3.499 %
+       fit  v= 120 km/h  mean |err|  0.146 %  bias  +0.146 %
+     plain  v= 150 km/h  mean |err|  8.192 %  bias  -8.192 %
+     gated  v= 150 km/h  mean |err|  2.843 %  bias  -2.843 %
+       fit  v= 150 km/h  mean |err|  0.007 %  bias  -0.006 %
+    (1.8 s)
+E4  conditioning of v(fa, fr) and floating-point precision
+    float16: unit roundoff 4.88e-04; rel. error at v=1 m/s ~ 4.82e-02
+    float32: unit roundoff 5.96e-08; rel. error at v=1 m/s ~ 1.14e-06
+    float64: unit roundoff 1.11e-16; rel. error at v=1 m/s ~ 4.50e-17
+    audio quantised to  3 bits: mean |err| 49.3490 %
+    audio quantised to  4 bits: mean |err| 0.4314 %
+    audio quantised to  6 bits: mean |err| 0.3880 %
+    audio quantised to  8 bits: mean |err| 0.3841 %
+    audio quantised to 12 bits: mean |err| 0.3841 %
+    audio quantised to 16 bits: mean |err| 0.3841 %
+    (0.9 s)
+E5  derivative step size (SNR 5 dB, 10 seeds)
+    step  1: slope err    1.27 %  t_pass err    49.1 ms  distance err   12.96 %
+    step  2: slope err    1.99 %  t_pass err    34.2 ms  distance err   10.17 %
+    step  3: slope err    2.20 %  t_pass err    24.3 ms  distance err    9.93 %
+    step  4: slope err    3.43 %  t_pass err    21.1 ms  distance err    8.71 %
+    step  6: slope err    8.39 %  t_pass err    40.5 ms  distance err    3.45 %
+    step  8: slope err   12.00 %  t_pass err    40.3 ms  distance err    0.73 %
+    step 12: slope err   21.21 %  t_pass err    30.7 ms  distance err   13.36 %
+    step 16: slope err   30.81 %  t_pass err    36.1 ms  distance err   30.22 %
+    (1.6 s)
+E6  assumed air temperature (truth 20 C)
+    assumed  -10 C: speed error -5.625 %  (c-ratio prediction -5.255 %)
+    assumed   -5 C: speed error -4.733 %  (c-ratio prediction -4.359 %)
+    assumed    0 C: speed error -3.848 %  (c-ratio prediction -3.471 %)
+    assumed    5 C: speed error -2.972 %  (c-ratio prediction -2.592 %)
+    assumed   10 C: speed error -2.104 %  (c-ratio prediction -1.720 %)
+    assumed   15 C: speed error -1.244 %  (c-ratio prediction -0.856 %)
+    assumed   20 C: speed error -0.391 %  (c-ratio prediction +0.000 %)
+    assumed   25 C: speed error +0.455 %  (c-ratio prediction +0.849 %)
+    assumed   30 C: speed error +1.294 %  (c-ratio prediction +1.691 %)
+    assumed   35 C: speed error +2.126 %  (c-ratio prediction +2.527 %)
+    assumed   40 C: speed error +2.951 %  (c-ratio prediction +3.355 %)
+    (0.3 s)
+TOTAL run time 11.2 s

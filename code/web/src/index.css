@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-ink-950: #12141c;
+  --color-ink-900: #181b26;
+  --color-ink-850: #1d2130;
+  --color-ink-800: #232838;
+  --color-ink-700: #2e3447;
+  --color-ink-600: #3d4459;
+  --color-ink-400: #6f7891;
+  --color-ink-300: #98a0b6;
+  --color-ink-200: #c4c9d6;
+  --color-ink-100: #e6e8ef;
+
+  --color-amber: #f5a524;
+  --color-amber-soft: #f5a52433;
+  --color-coral: #e5534b;
+  --color-lilac: #8a90d6;
+  --color-teal: #3cc8b4;
+}
+
+@layer base {
+  html { color-scheme: dark; }
+  body {
+    @apply bg-ink-950 text-ink-200 font-sans antialiased;
+    background-image: radial-gradient(1200px 600px at 50% -10%, #262b3d 0%, transparent 60%);
+    min-height: 100vh;
+  }
+  ::selection { background: #f5a52455; }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-xl border border-white/5 bg-ink-900/80 shadow-[0_10px_40px_-20px_rgba(0,0,0,.8)] backdrop-blur;
+  }
+  .label { @apply text-[11px] uppercase tracking-[0.14em] text-ink-400; }
+  .num { @apply font-mono tabular-nums; }
+  .btn-primary, .btn-ghost {
+    @apply inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition cursor-pointer
+      disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary { @apply bg-amber text-ink-950 hover:brightness-110; }
+  .btn-ghost { @apply border border-white/10 text-ink-200 hover:border-amber/60 hover:text-amber; }
+  .field {
+    @apply w-full rounded-md border border-white/10 bg-ink-950/70 px-2.5 py-1.5 text-sm text-ink-100 font-mono tabular-nums
+      outline-none focus:border-amber/70;
+  }
+  .grid-bg {
+    background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+}
+
+.material-symbols-outlined {
+  font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 24;
+  line-height: 1;
+  user-select: none;
+}
+
+.highcharts-credits { display: none; }

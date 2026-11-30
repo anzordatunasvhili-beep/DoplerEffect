@@ -1,0 +1,26 @@
+[
+  {
+    "file": "synthetic_passby_40kmh.wav",
+    "kmh": 40,
+    "f0": 180,
+    "d": 8,
+    "snrDb": 15,
+    "fs": 16000
+  },
+  {
+    "file": "synthetic_passby_80kmh.wav",
+    "kmh": 80,
+    "f0": 220,
+    "d": 12,
+    "snrDb": 15,
+    "fs": 16000
+  },
+  {
+    "file": "synthetic_passby_120kmh.wav",
+    "kmh": 120,
+    "f0": 260,
+    "d": 16,
+    "snrDb": 15,
+    "fs": 16000
+  }
+]

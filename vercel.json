@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd code/web && npm install",
+  "buildCommand": "cd code/web && npm run build",
+  "outputDirectory": "code/web/dist",
+  "rewrites": [{ "source": "/((?!assets/|data/|samples/|favicon\\.svg).*)", "destination": "/index.html" }]
+}
