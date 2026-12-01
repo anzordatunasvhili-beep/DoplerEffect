@@ -1,16 +1,20 @@
 # Estimating Vehicle Speed from Smartphone Pass-by Audio
 
-Numerical Programming · Project 1 · Fall 2026
+Numerical Programming · Project 1 · Fall 2026 · **Anzor Datunashvili**
 
 Doppler shift via **spectral peak interpolation**, **numerical differentiation** and **k-means clustering**,
 refined by a **least-squares curve fit**, with quantitative error and sensitivity analysis.
 
-> Rename this file to `README_surname_firstname.md` before submission.
-
 ## Structure
 
 ```
-README.md
+README_datunashvili_anzor.md
+report/
+  p1_np_datunashvili_anzor_report.tex / .pdf             main report (8 pages max, includes AI-usage section + declaration)
+presentation/
+  p1_np_datunashvili_anzor_presentation.tex / .pdf       8 slides, 10-minute defense
+supplementary/
+  p1_np_datunashvili_anzor_supplementary.md              full tables, parameters, web-app notes
 vercel.json                 Vercel build config for the web app
 code/
   python/                   reference implementation (produces all report results)
@@ -21,8 +25,18 @@ code/
   web/                      React visualisation app (JS port of the same algorithm)
 data/                       synthetic recordings + ground_truth.csv (generated)
 results/                    figures, CSV tables, results.json, run_log.txt (generated)
-report/  presentation/  supplementary/
 ```
+
+## Building the report and presentation
+
+Both use pdfLaTeX (TeX Live or MiKTeX). Run each command twice so cross-references resolve:
+
+```bash
+cd report        && pdflatex p1_np_datunashvili_anzor_report.tex
+cd presentation  && pdflatex p1_np_datunashvili_anzor_presentation.tex
+```
+
+Figures are read directly from `results/`, so run `run_all.py` first if `results/` is empty.
 
 ## Method
 

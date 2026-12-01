@@ -1,0 +1,470 @@
+% Numerical Programming -- Project 1 presentation (10-minute defense, 8 slides)
+% Anzor Datunashvili, Kutaisi International University, Fall 2026
+% Visual style: "Bright Blocks v2" (rounded white cards, colour-coded sections and figures)
+% Compile:  pdflatex p1_np_datunashvili_anzor_presentation.tex   (run twice)
+
+\documentclass[aspectratio=169,8pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\IfFileExists{noto-sans.sty}{\usepackage[sfdefault]{noto-sans}}{}
+\usefonttheme[onlymath]{serif}            % Latin Modern Roman math, italic variables
+\usepackage{amsmath}
+\usepackage{fontawesome5}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,angles,quotes}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage{booktabs}
+\graphicspath{{../results/}}
+
+% ---------------------------------------------------------------- colours
+% section colours
+\definecolor{secnum}{HTML}{3366E0}   % Numbers  -> intro, insights, AI
+\definecolor{secalg}{HTML}{EE7A2C}   % Algebra  -> method
+\definecolor{secgeo}{HTML}{1FA06A}   % Geometry -> model
+\definecolor{secdat}{HTML}{8B5CF6}   % Data     -> results
+% component colours (fixed)
+\definecolor{cstarter}{HTML}{F59E0B}
+\definecolor{cerror}{HTML}{EF4444}
+\definecolor{cwhy}{HTML}{8B5CF6}
+\definecolor{clink}{HTML}{6366F1}
+\definecolor{cchall}{HTML}{EAB308}
+% figure palette: an element keeps its colour in drawing, formula and text
+\definecolor{eA}{HTML}{3B82F6}  % element 1: f_a, approach
+\definecolor{eB}{HTML}{F43F5E}  % element 2: f_r, recede, distance d
+\definecolor{eC}{HTML}{10B981}  % element 3: line of sight r
+\definecolor{eD}{HTML}{F59E0B}  % element 4: angles
+\definecolor{eE}{HTML}{8B5CF6}  % element 5: special point (microphone)
+\definecolor{aux}{HTML}{94A3B8}
+\definecolor{shapefill}{HTML}{EEF3F9}
+\definecolor{outline}{HTML}{3A4152}
+\definecolor{ink}{HTML}{1D2939}
+\definecolor{body}{HTML}{475467}
+\definecolor{muted}{HTML}{667085}
+\definecolor{hcgrid}{HTML}{EAECF0}
+\definecolor{hcaxis}{HTML}{98A2B3}
+\definecolor{hclabel}{HTML}{344054}
+
+\newcommand{\fa}{{\color{eA}f_a}}
+\newcommand{\fr}{{\color{eB}f_r}}
+
+% ---------------------------------------------------------------- section state
+\def\SecColor{secnum}
+\def\SecIcon{\faCalculator}
+\def\Kicker{}
+\def\STitle{}
+\def\SSub{}
+\newcommand{\secset}[3]{\def\SecColor{#1}\def\SecIcon{#2}\def\Kicker{#3}}
+\newcommand{\head}[2]{\def\STitle{#1}\def\SSub{#2}}
+
+% ---------------------------------------------------------------- page frame
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{}
+\setbeamersize{text margin left=0.5cm,text margin right=0.5cm}
+\setbeamercolor{normal text}{fg=body}
+\setbeamercolor{structure}{fg=ink}
+
+\setbeamertemplate{background}{%
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+  % page background = section colour at 4 %
+  \fill[\SecColor!4!white] (0,0) rectangle (\paperwidth,\paperheight);
+  % unit header band
+  \fill[\SecColor, rounded corners=3mm] (0.5,7.52) rectangle (15.5,8.72);
+  \node[text=white, opacity=0.18, font=\fontsize{34}{34}\selectfont] at (14.6,8.12) {\SecIcon};
+  % number tile
+  \fill[white, rounded corners=2mm] (0.68,7.64) rectangle (1.78,8.6);
+  \node[text=\SecColor, font=\fontsize{5}{5}\selectfont\bfseries] at (1.23,8.42) {slide};
+  \node[text=\SecColor, font=\fontsize{15}{15}\selectfont\bfseries] at (1.23,8.02) {\insertframenumber};
+  % kicker, title, subtitle
+  \node[anchor=west, text=white, font=\fontsize{5.8}{6}\selectfont\bfseries] at (1.98,8.5) {\SecIcon\ \Kicker};
+  \node[anchor=west, text=white, font=\fontsize{12.5}{13}\selectfont\bfseries] at (1.98,8.16) {\STitle};
+  \node[anchor=west, text=white, opacity=0.92, font=\fontsize{6.2}{7}\selectfont] at (1.98,7.78) {\SSub};
+  % section tab on the outer edge
+  \fill[\SecColor, rounded corners=2mm] (15.7,3.4) rectangle (16.3,6.6);
+  \node[text=white, font=\fontsize{6.5}{7}\selectfont] at (15.86,6.33) {\SecIcon};
+  \node[text=white, rotate=-90, font=\fontsize{5.3}{6}\selectfont\bfseries] at (15.86,4.95) {\Kicker};
+  % footer: page-number circle + running text
+  \fill[\SecColor] (0.85,0.38) circle (0.24);
+  \node[text=white, font=\fontsize{7}{7}\selectfont\bfseries] at (0.85,0.38) {\insertframenumber};
+  \node[anchor=east, text=muted, font=\fontsize{5.8}{6}\selectfont] at (15.5,0.38)
+       {\faBookOpen\ \ Anzor Datunashvili \textperiodcentered\ NP Project 1 \textperiodcentered\ Doppler speed estimation};
+\end{tikzpicture}}
+
+% every slide: top-aligned frame, content starts below the header band
+\newenvironment{slide}{\begin{frame}[t]\vspace*{1.18cm}}{\end{frame}}
+\tcbset{raster before skip=0pt, raster after skip=0pt}
+\newcommand{\gap}{\par\vspace{2.2mm}}
+
+% ---------------------------------------------------------------- cards
+\newcommand{\icontile}[2][\SecColor]{%
+  \tikz[baseline=-0.62ex]\node[fill=#1!12!white, text=#1, rounded corners=1.1pt,
+        minimum size=3.9mm, inner sep=0pt, font=\fontsize{6}{6}\selectfont]{#2};}
+\newcommand{\cardtitle}[3][\SecColor]{\icontile[#1]{#2}\hspace{1.4mm}%
+  {\fontsize{7.8}{8}\selectfont\bfseries\color{ink}#3}\par\vspace{1.1mm}}
+
+\tcbset{bb/.style={enhanced, colback=white, colframe=\SecColor!14!white, boxrule=0.5pt,
+        arc=2.4mm, left=2.2mm, right=2.2mm, top=1.5mm, bottom=1.5mm,
+        fontupper=\fontsize{6.6}{9.1}\selectfont\color{body}\raggedright, before skip=0pt, after skip=0pt}}
+
+% plain white card:  \begin{card}{icon}{title} ... \end{card}
+\newtcolorbox{card}[3][]{bb, before upper={\cardtitle{#2}{#3}}, #1}
+% coloured component cards (colours fixed, independent of section)
+\newtcolorbox{starter}[2][]{bb, colback=cstarter!9!white, colframe=cstarter!32!white,
+  before upper={\cardtitle[cstarter]{\faLightbulb}{#2}}, #1}
+\newtcolorbox{why}[2][]{bb, colback=cwhy!6!white, colframe=cwhy!24!white,
+  before upper={\cardtitle[cwhy]{\faBrain}{#2}}, #1}
+\newtcolorbox{finderr}[2][]{bb, colback=cerror!6!white, colframe=cerror!24!white,
+  before upper={\cardtitle[cerror]{\faSearch}{#2}}, #1}
+\newtcolorbox{challenge}[2][]{bb, colback=cchall!10!white, colframe=cchall!40!white,
+  before upper={\cardtitle[cchall]{\faTrophy}{#2}}, #1}
+\newtcolorbox{formula}[2][]{bb, colback=\SecColor!6!white, colframe=\SecColor!22!white,
+  before upper={\cardtitle{$f_x$}{#2}}, #1}
+\newtcolorbox{mathbox}{enhanced, colback=white, colframe=white, boxrule=0pt, arc=1.5mm,
+  left=2mm, right=2mm, top=0.6mm, bottom=0.6mm, before skip=0.5mm, after skip=1mm}
+
+% numbered step bubble, check item, legend dot, answer pill, chip
+\newcommand{\stepb}[1]{\tikz[baseline=-0.62ex]\node[circle, fill=\SecColor, text=white,
+  inner sep=0pt, minimum size=3.5mm, font=\fontsize{5.8}{6}\selectfont\bfseries]{#1};\hspace{1.1mm}}
+\newcommand{\chk}{{\color{\SecColor}\faCheckCircle}\hspace{1.2mm}}
+\newcommand{\cross}{{\color{cerror}\faTimesCircle}\hspace{1.2mm}}
+\newcommand{\dotc}[1]{{\color{#1}\raisebox{0.15ex}{\tikz\fill (0,0) circle (0.7mm);}}\hspace{0.8mm}}
+\newcommand{\answer}[1]{\tikz[baseline=-0.62ex]\node[fill=\SecColor!12!white, rounded corners=2.2mm,
+  inner xsep=2.2mm, inner ysep=1.1mm, text=ink, font=\fontsize{6.8}{8}\selectfont]
+  {{\color{\SecColor}\faCheckCircle}\ \textbf{Answer:}\ #1};}
+\newcommand{\chip}[1]{\tikz[baseline=-0.62ex]\node[fill=\SecColor!12!white, rounded corners=1.8mm,
+  inner xsep=1.4mm, inner ysep=0.5mm, text=\SecColor, font=\fontsize{5.6}{6}\selectfont\bfseries]{#1};}
+\newcommand{\figcap}[2]{\par\vspace{0.6mm}{\centering\fontsize{5.9}{7}\selectfont
+  {\color{\SecColor}\bfseries #1}\ {\color{body}#2}}\par}
+
+% ---------------------------------------------------------------- charts (Highcharts theme)
+\pgfplotsset{hc/.style={
+  axis x line*=bottom, axis y line*=left,
+  x axis line style={draw=hcaxis, line width=0.9pt}, y axis line style={draw=none},
+  major tick length=0pt, ymajorgrids, grid style={dashed, hcgrid, line width=0.4pt},
+  tick label style={font=\fontsize{5.8}{6}\selectfont, text=body},
+  label style={font=\fontsize{5.8}{6}\selectfont, text=muted},
+  every node near coord/.append style={font=\fontsize{5.4}{6}\selectfont\bfseries, text=hclabel},
+  legend style={draw=none, fill=none, font=\fontsize{5.8}{6}\selectfont, text=body,
+                at={(0,1.02)}, anchor=south west, legend columns=-1,
+                /tikz/every even column/.append style={column sep=2mm}},
+  legend image code/.code={\fill[##1] (0.1cm,0) circle (0.65mm);},
+  /pgf/number format/.cd, fixed, assume math mode=true, 1000 sep={},
+  /pgfplots/.cd, scale only axis, clip=false}}
+
+% =====================================================================================
+\begin{document}
+
+% ---------------------------------------------------------------- 1. context
+\secset{secnum}{\faCalculator}{Part 1 \textperiodcentered\ Context}
+\head{Vehicle Speed from Pass-by Audio}{Can one phone microphone measure how fast a car drives past? \ \textperiodcentered\ \ Anzor Datunashvili, KIU, 01.12.2026}
+\begin{slide}
+\begin{tcbraster}[raster columns=2, raster equal height, raster column skip=4mm]
+\begin{card}{\faFlag}{In this project}
+  \chk Turn a pass-by recording into a speed $v$, a pass time $t_c$ and a distance $d$\par\vspace{0.8mm}
+  \chk Use \textbf{interpolation}, \textbf{clustering}, \textbf{numerical differentiation} and a \textbf{least-squares fit}\par\vspace{0.8mm}
+  \chk Measure the error against an exact ground truth and its sensitivity to noise, parameters, precision and temperature
+\end{card}
+\begin{starter}{Think about it}
+  A car drives past you: \textit{neeeee--owww}. The pitch is \textcolor{eA}{higher} while it comes and
+  \textcolor{eB}{lower} after it passes. How big is the jump at 72\,km/h, and can you get
+  the speed from it \emph{without} knowing the engine's own pitch?
+  \par\vspace{1mm}{\color{muted}Answer on slide 2: about 11\,\%, and yes.}
+\end{starter}
+\end{tcbraster}
+\gap
+\begin{card}{\faBookOpen}{Problem}
+  \textbf{Input:} a mono recording $x(t)$ at $f_s=16$\,kHz.
+  \quad \textbf{Output:} speed $v$ (and $t_c$, $d$).
+  \quad \textbf{Why:} radar and timing gates are expensive; a phone is not.\par\vspace{1mm}
+  \textbf{Why it is a numerical problem:} the shift is small ($\approx$25\,Hz on 220\,Hz), one FFT bin is 3.9\,Hz,
+  frames near the pass are in transition, and slow cars are ill-conditioned.
+  \textbf{Ground truth:} a physically exact simulator (retarded emission time, $1/r$ spreading, noise), fixed seeds.
+\end{card}
+\end{slide}
+
+% ---------------------------------------------------------------- 2. model
+\secset{secgeo}{\faShapes}{Part 2 \textperiodcentered\ Model}
+\head{The Doppler model}{Two plateaus, one formula, and the unknown source pitch cancels}
+\begin{slide}
+\begin{tcbraster}[raster columns=2, raster equal height, raster column skip=4mm]
+\begin{card}{\faShapes}{Figure 1}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm, line cap=round]
+    % road (auxiliary)
+    \draw[aux, dashed, line width=0.6pt] (-2.9,0) -- (2.9,0);
+    % distance d (element 2) and line of sight r (element 3)
+    \draw[eB, line width=1.2pt] (0,0) -- (0,-1.45) node[midway, right, font=\itshape\small] {$d$};
+    \draw[eC, line width=1.2pt] (-1.9,0) -- (0,-1.45) node[midway, left, font=\small] {$r$};
+    % angle (element 4)
+    \coordinate (P) at (-1.9,0); \coordinate (Q) at (0,-1.45); \coordinate (R) at (0,0);
+    \pic[draw=eD, fill=eD, fill opacity=0.22, line width=0.8pt, angle radius=4.5mm,
+         "$\theta$", angle eccentricity=1.55, text=eD, text opacity=1, font=\small] {angle=Q--P--R};
+    % right angle mark (auxiliary)
+    \draw[aux, line width=0.5pt] (0,-0.17) -- (0.17,-0.17) -- (0.17,0);
+    % velocity (element 1)
+    \draw[eA, line width=1.3pt, -{Latex[length=2mm]}] (-1.9,0.28) -- (-0.9,0.28) node[above, midway, font=\small] {$v$};
+    % points: car, closest point, microphone (special = element 5)
+    \fill[white] (-1.9,0) circle (0.9mm); \fill[outline] (-1.9,0) circle (0.6mm);
+    \node[above left, text=ink, font=\scriptsize] at (-1.9,0) {car};
+    \fill[white] (0,0) circle (0.9mm); \fill[outline] (0,0) circle (0.6mm);
+    \node[above, text=ink, font=\scriptsize] at (0.1,0.05) {C};
+    \fill[white] (0,-1.45) circle (1.1mm); \fill[eE] (0,-1.45) circle (0.75mm);
+    \node[below, text=ink, font=\scriptsize] at (0,-1.5) {microphone M};
+  \end{tikzpicture}
+  \figcap{1.}{Car on a straight road, closest distance $d$ at time $t_c$}
+\end{card}
+\begin{formula}{Formula corner}
+  \begin{mathbox}
+  \[ \fa = f_0\frac{c}{c-v},\qquad \fr = f_0\frac{c}{c+v} \]
+  \[ v = c\,\frac{\fa-\fr}{\fa+\fr},\qquad f_0=\frac{2\fa\fr}{\fa+\fr} \]
+  \end{mathbox}
+  \dotc{eA}$\fa$ --- approach plateau (before the pass)\par
+  \dotc{eB}$\fr$ --- recede plateau (after the pass)\par
+  $c(T)=331.3\sqrt{1+T/273.15}$\,m/s (speed of sound)
+\end{formula}
+\end{tcbraster}
+\gap
+\begin{tcbraster}[raster columns=2, raster equal height, raster column skip=4mm]
+\begin{card}{\faBookmark}{Key term}
+  \textbf{Condition number} $\kappa$ --- how much a relative error in $\fa,\fr$ is amplified in $v$:
+  \[\kappa=\frac{4\fa\fr}{\fa^2-\fr^2}\approx\frac{c}{v}\]
+  $\kappa\approx17$ at 72\,km/h but $\approx1200$ at 1\,km/h: slow cars are ill-conditioned for \emph{any} algorithm.
+\end{card}
+\begin{why}{Why it works}
+  Dividing the difference by the sum removes $f_0$, so any engine tone works.
+  The whole curve is $f(t)=M-H\,s/\sqrt{s^2+\tau^2}$, $s=t-t_c$, with $\fa,\fr=M\pm H$ and $d=v\tau$:
+  that is what the least-squares fit uses.
+\end{why}
+\end{tcbraster}
+\end{slide}
+
+% ---------------------------------------------------------------- 3. method
+\secset{secalg}{$f_x$}{Part 3 \textperiodcentered\ Method}
+\head{Pipeline and NP concepts}{Every numerical routine written from scratch in NumPy}
+\begin{slide}
+\begin{card}{\faBookOpen}{Pipeline}
+  \begin{minipage}[t]{0.33\linewidth}\stepb{1}\textbf{STFT} (Hann, $\approx$0.2\,s window)\end{minipage}%
+  \begin{minipage}[t]{0.33\linewidth}\stepb{2}\textbf{Peak + parabola} \chip{interpolation}\end{minipage}%
+  \begin{minipage}[t]{0.33\linewidth}\stepb{3}\textbf{Median + $df/dt$} \chip{differentiation}\end{minipage}\par\vspace{1.3mm}
+  \begin{minipage}[t]{0.33\linewidth}\stepb{4}\textbf{k-means, gated} \chip{clustering, 2-norm}\end{minipage}%
+  \begin{minipage}[t]{0.33\linewidth}\stepb{5}\textbf{LM curve fit} \chip{approximation}\end{minipage}%
+  \begin{minipage}[t]{0.33\linewidth}\stepb{6}\textbf{$v$ and $\kappa$} \chip{floating point}\end{minipage}
+\end{card}
+\gap
+\begin{tcbraster}[raster columns=3, raster equal height, raster column skip=3mm]
+\begin{formula}{Interpolation}
+  Peak bin $k$, neighbours $\alpha,\beta,\gamma$ (log-magnitudes):
+  \begin{mathbox}\[p=\frac{1}{2}\,\frac{\alpha-\gamma}{\alpha-2\beta+\gamma}\]\vspace{-2.5mm}\[\hat f=\frac{(k+p)\,f_s}{N}\]\end{mathbox}
+  Vertex of the parabola through 3 bins, $p\in[-\tfrac12,\tfrac12]$. Bin = 3.9\,Hz, shift = 25\,Hz: without it the error is $\sim$10\,\%.
+\end{formula}
+\begin{formula}{Differentiation}
+  \begin{mathbox}\[f'(t_i)\approx\frac{f_{i+h}-f_{i-h}}{t_{i+h}-t_{i-h}}\]\end{mathbox}
+  Pass time $t_c=\arg\min f'$. Error $\approx\frac{h^2}{6}|f'''|+\frac{\sigma}{\sqrt2\,h}$:
+  truncation vs noise, so $h$ is a trade-off. Frames with $|f'|>0.25\max|f'|$ = transition.
+\end{formula}
+\begin{formula}{Clustering + fit}
+  k-means minimises $\sum\|x-\mu_j\|_2^2$; k-means++ seeding, 5 seeded restarts. Higher centroid $=\fa$.\par\vspace{0.8mm}
+  Gating drops transition frames. The LM fit of the whole curve then removes the remaining
+  plateau bias (analytic Jacobian, start from centroids).
+\end{formula}
+\end{tcbraster}
+\end{slide}
+
+% ---------------------------------------------------------------- 4. worked example
+\secset{secalg}{$f_x$}{Part 3 \textperiodcentered\ Method}
+\head{Worked example: E0 demo}{A synthetic car at 72 km/h, SNR 15 dB, $d=10$ m}
+\begin{slide}
+\begin{tcbraster}[raster columns=2, raster equal height, raster column skip=4mm]
+\begin{card}{\faShapes}{Figure 2}
+  \centering\includegraphics[height=4.75cm]{fig_e0_demo.png}
+  \figcap{2.}{Spectrogram, peak track with clusters and fit, derivative}
+\end{card}
+\begin{card}{\faEdit}{Worked example}
+  \textbf{\color{ink}A car passes at exactly 72 km/h. What does the estimator say?}\par\vspace{1.8mm}
+  \stepb{1}Plateaus from the fit: $\fa=233.56$\,Hz,\ $\fr=207.94$\,Hz\par\vspace{1.2mm}
+  \stepb{2}Insert: $v=343.2\cdot\dfrac{233.56-207.94}{233.56+207.94}=19.92$\,m/s\par\vspace{1.2mm}
+  \stepb{3}Convert and check: $19.92\cdot3.6=71.70$\,km/h vs 72\par\vspace{1.2mm}
+  \stepb{4}By-products: $t_c=3.04$\,s (true 3.03), $d=9.92$\,m (true 10.00)\par\vspace{2mm}
+  \begin{tcolorbox}[enhanced, colback=cstarter!9!white, colframe=cstarter!9!white, arc=2mm,
+     left=2mm, right=2mm, top=1mm, bottom=1mm, fontupper=\fontsize{6.8}{9}\selectfont\color{body}]
+    {\color{cstarter}\faLightbulb}\ \textbf{\color{cstarter!80!black}Hint:} the true plateaus are 233.61 / 207.89\,Hz.
+    A 0.02\,\% frequency error becomes a 0.4\,\% speed error, because $\kappa\approx17$.
+  \end{tcolorbox}
+  \vspace{2mm}\answer{71.70 km/h \ (error 0.41\,\%)}
+\end{card}
+\end{tcbraster}
+\end{slide}
+
+% ---------------------------------------------------------------- 5. results
+\secset{secdat}{\faChartBar}{Part 4 \textperiodcentered\ Results}
+\head{Error against ground truth}{Interpolation removes the bin bias; the fit removes the clustering bias}
+\begin{slide}
+\begin{tcbraster}[raster columns=2, raster equal height, raster column skip=4mm]
+\begin{card}{\faChartBar}{Column chart}
+  \centering
+  \begin{tikzpicture}
+  \begin{axis}[hc, width=5.6cm, height=2.0cm, ybar, bar width=0.75cm, ymin=0, ymax=12.5,
+      symbolic x coords={none,parabolic,log-parabolic}, xtick=data, enlarge x limits=0.25,
+      ytick={0,5,10}, ylabel={speed error [\%]}, nodes near coords]
+    \addplot[fill=secdat, draw=none] coordinates {(none,10.54) (parabolic,1.64) (log-parabolic,0.39)};
+  \end{axis}
+  \end{tikzpicture}
+  \figcap{Chart 1.}{E1: interpolation method, SNR 10 dB, 10 seeds. Stable down to $-5$ dB, fails at $-10$ dB.}
+\end{card}
+\begin{card}{\faChartBar}{Column chart}
+  \centering{\fontsize{5.8}{6}\selectfont\dotc{eA}plain k-means\quad\dotc{eB}gated k-means\quad\dotc{eC}least squares}\par\vspace{0.6mm}
+  \begin{tikzpicture}
+  \begin{axis}[hc, width=6.0cm, height=2.0cm, ybar, bar width=0.24cm, ymin=0, ymax=50,
+      symbolic x coords={20,40,80,150}, xtick=data, enlarge x limits=0.18,
+      xticklabel={\tick\,km/h}, ytick={0,20,40}, ylabel={speed error [\%]},
+      nodes near coords={\pgfmathprintnumber[precision=2]{\pgfplotspointmeta}},
+      every node near coord/.append style={font=\fontsize{4.4}{5}\selectfont\bfseries}]
+    \addplot[fill=eA, draw=none] coordinates {(20,44.3) (40,26.3) (80,14.5) (150,8.2)};
+    \addplot[fill=eB, draw=none] coordinates {(20,19.2) (40,9.7) (80,5.3) (150,2.8)};
+    \addplot[fill=eC, draw=none] coordinates {(20,3.1) (40,0.85) (80,0.18) (150,0.01)};
+  \end{axis}
+  \end{tikzpicture}
+  \figcap{Chart 2.}{E3: true speed, SNR 15 dB, 5 seeds. The fit is below 1\,\% from 40 km/h on.}
+\end{card}
+\end{tcbraster}
+\gap
+\begin{tcbraster}[raster columns=2, raster equal height, raster column skip=4mm]
+\begin{finderr}{Find the error}
+  ``Just average the frequencies before and after the pass.'' --- Frames near $t_c$ are still in
+  transition and pull both centroids to the middle, so $\fa-\fr$ is too small and $v$ too low
+  (14.5\,\% at 80\,km/h). Fix: gate by $|f'|$, then fit the full curve.
+\end{finderr}
+\begin{card}{\faTable}{Window length (E2)}
+  $N=512$: \textbf{2.37\,\%} \textperiodcentered\ $N=2048$: \textbf{0.19\,\%} \textperiodcentered\ $N=16384$: \textbf{0.78\,\%}.
+  Short windows are coarse, long ones smear the changing pitch. Without interpolation: 0.3--33\,\%, depending on bin alignment.
+\end{card}
+\end{tcbraster}
+\end{slide}
+
+% ---------------------------------------------------------------- 6. sensitivity
+\secset{secdat}{\faChartBar}{Part 4 \textperiodcentered\ Results}
+\head{Sensitivity: precision, step size, temperature}{Perturb the precision, a parameter and the data, and measure the change}
+\begin{slide}
+\begin{tcbraster}[raster columns=3, raster equal height, raster column skip=3mm]
+\begin{card}{\faTable}{Data table (E4)}
+  Rounding $v(\fa,\fr)$ at $v=1$\,m/s, $\kappa\approx343$:\par\vspace{1mm}
+  {\fontsize{6.6}{8.5}\selectfont
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    \color{secdat}\textbf{format} & \color{secdat}\textbf{$u$} & \color{secdat}\textbf{rel.\ error}\\
+    \midrule
+    float16 & $4.9\cdot10^{-4}$ & $4.8\cdot10^{-2}$\\
+    float32 & $6.0\cdot10^{-8}$ & $1.1\cdot10^{-6}$\\
+    float64 & $1.1\cdot10^{-16}$ & $4.5\cdot10^{-17}$\\
+    \bottomrule
+  \end{tabular}}\par\vspace{1.2mm}
+  Always below $\kappa u$; measured $\partial\ln v/\partial\ln\fa=\kappa/2$ as derived.
+  Audio: $\ge$4 bits fine (0.43\,\%), 3 bits fails (49\,\%).
+\end{card}
+\begin{card}{\faChartLine}{Line chart (E5)}
+  \centering
+  \begin{tikzpicture}
+  \begin{axis}[hc, width=3.6cm, height=1.75cm, ymin=0, ymax=60, xmin=0, xmax=17,
+      xtick={1,2,4,8,16}, ytick={0,20,40,60}, xlabel={half-stencil $h$ [frames]},
+      ylabel={$t_c$ error [ms]}, nodes near coords,
+      every node near coord/.append style={font=\fontsize{4.6}{5}\selectfont\bfseries, anchor=south}]
+    \addplot[secdat, line width=1.3pt, mark=*, mark size=1.4pt,
+             mark options={fill=secdat, draw=white, line width=0.5pt}]
+      coordinates {(1,49) (2,34) (3,24) (4,21) (6,40) (8,40) (12,31) (16,36)};
+  \end{axis}
+  \end{tikzpicture}
+  \figcap{Chart 3.}{SNR 5 dB, 10 seeds}\par\vspace{0.6mm}
+  \raggedright Minimum at $h=4$: noise amplification for small $h$, truncation for large $h$.
+\end{card}
+\begin{card}{\faChartLine}{Line chart (E6)}
+  \centering
+  \begin{tikzpicture}
+  \begin{axis}[hc, width=3.6cm, height=1.75cm, ymin=-6.5, ymax=4, xmin=-12, xmax=42,
+      xtick={-10,0,10,20,30,40}, ytick={-6,-3,0,3}, xlabel={assumed $T$ [$^\circ$C], true 20},
+      ylabel={speed error [\%]}]
+    \addplot[eA, line width=1.3pt, mark=*, mark size=1.4pt, mark options={fill=eA, draw=white, line width=0.5pt}]
+      coordinates {(-10,-5.62) (0,-3.85) (10,-2.10) (20,-0.39) (30,1.29) (40,2.95)};
+    \addplot[eB, line width=1.3pt, mark=*, mark size=1.4pt, mark options={fill=eB, draw=white, line width=0.5pt}]
+      coordinates {(-10,-5.25) (0,-3.47) (10,-1.72) (20,0) (30,1.69) (40,3.35)};
+    \legend{measured, $c$-ratio}
+  \end{axis}
+  \end{tikzpicture}
+  \figcap{Chart 4.}{wrong temperature $\Rightarrow$ wrong $c$}\par\vspace{0.6mm}
+  \raggedright $\approx$0.17\,\% per $^\circ$C, parallel to the prediction: $T$ must be measured.
+\end{card}
+\end{tcbraster}
+\gap
+\begin{why}{Why it works}
+  Every result matches the analysis: rounding error $\le\kappa u$, an interior optimum in $h$ for $t_c$, and the
+  temperature error follows $c(T_\text{assumed})/c(T_\text{true})$ up to the method's own $-0.39\,\%$ bias.
+\end{why}
+\end{slide}
+
+% ---------------------------------------------------------------- 7. insights
+\secset{secnum}{\faCalculator}{Part 5 \textperiodcentered\ Insights}
+\head{What I learned}{From 10.5 \% to below 0.5 \% error, and where the limits are}
+\begin{slide}
+\begin{tcbraster}[raster columns=2, raster equal height, raster column skip=4mm]
+\begin{card}{\faTasks}{Self-check}
+  \chk Interpolation is the biggest single gain: 10.5\,\% $\to$ 1.6\,\% (linear) $\to$ 0.39\,\% (log)\par\vspace{1mm}
+  \chk Clustering alone is biased; the least-squares fit fixes it: $<$1\,\% for 40--150\,km/h\par\vspace{1mm}
+  \chk Numerical differentiation gives $t_c$ to $\approx$20\,ms, with an optimal step\par\vspace{1mm}
+  \chk float32 is enough; float16 is not for slow vehicles ($\kappa\approx c/v$)
+\end{card}
+\begin{finderr}{Limitations}
+  \cross Slow vehicles: $\kappa\approx120$ at 10\,km/h $\Rightarrow$ 4.4\,\% error, and the plateaus are not reached in 6\,s\par\vspace{1mm}
+  \cross Synthetic data: stable tone, straight path, no wind or reflections\par\vspace{1mm}
+  \cross Real engines change pitch with gear and throttle (not in the model)\par\vspace{1mm}
+  \cross Wrong temperature: $\approx$0.17\,\% per $^\circ$C
+\end{finderr}
+\end{tcbraster}
+\gap
+\begin{tcbraster}[raster columns=2, raster equal height, raster column skip=4mm]
+\begin{card}{\faDesktop}{Reproducibility}
+  \texttt{python code/python/run\_all.py} reproduces every figure and table (E0--E6) in \textbf{11\,s},
+  deterministic (fixed seeds). A React web app ports the same algorithm for real recordings.
+\end{card}
+\begin{challenge}{Next step}
+  Record real cars with a phone, measure $T$, and compare with a radar gun; extend the model with a
+  slowly varying $f_0(t)$.
+\end{challenge}
+\end{tcbraster}
+\end{slide}
+
+% ---------------------------------------------------------------- 8. AI usage
+\secset{secnum}{\faCalculator}{Part 6 \textperiodcentered\ Transparency}
+\head{AI Usage and Transparency}{Which AI tool, for what, and how I checked it}
+\begin{slide}
+\begin{tcbraster}[raster columns=3, raster equal height, raster column skip=3mm]
+\begin{card}{\faRobot}{Tool and my work}
+  \textbf{Tool:} Claude (Anthropic), via Claude Code in VS Code.\par\vspace{1mm}
+  \textbf{My work:} the problem idea and method. I wrote every numerical function: STFT, peak
+  interpolation, central difference, k-means, least-squares fit, estimator.
+\end{card}
+\begin{card}{\faEdit}{AI-assisted}
+  \chk Refined how to use interpolation; suggested which functions to write. I implemented them.\par\vspace{0.6mm}
+  \chk Refactored my Python for readability; no logic changed.\par\vspace{0.6mm}
+  \chk Built the React web app and its link to the Python results.\par\vspace{0.6mm}
+  \chk Helped draft and typeset the report and these slides.
+\end{card}
+\begin{card}{\faCheckCircle}{Validation}
+  \chk Re-ran all experiments (fixed seeds) after refactoring: same results.\par\vspace{0.6mm}
+  \chk Derived $\frac{h^2}{6}|f'''|$, $\frac{\sigma}{\sqrt2 h}$ and $\kappa$ by hand; checked $\kappa$ in E4.\par\vspace{0.6mm}
+  \chk Every estimate is compared with the ground truth.\par\vspace{0.6mm}
+  \chk Web app output matches Python.
+\end{card}
+\end{tcbraster}
+\gap
+\begin{finderr}{Risks identified}
+  \cross Plausible but wrong formulas or error constants, and claims such as ``exact interpolation'' that only hold for one window\par\vspace{0.6mm}
+  \cross Refactoring that silently changes behaviour: checked by re-running with fixed seeds\par\vspace{0.6mm}
+  \cross A second, AI-assisted implementation in the web app: the Python code is the reference for every number
+\end{finderr}
+\end{slide}
+
+\end{document}
