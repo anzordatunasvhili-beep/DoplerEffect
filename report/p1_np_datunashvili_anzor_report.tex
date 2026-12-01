@@ -1,0 +1,330 @@
+% Numerical Programming -- Project 1 report
+% Anzor Datunashvili, Kutaisi International University, Fall 2026
+% Compile:  pdflatex p1_np_datunashvili_anzor_report.tex   (run twice for references)
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../results/}}
+\setlist{itemsep=1pt,topsep=3pt}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{3pt}
+
+\title{\textbf{Estimating Vehicle Speed from Pass-by Audio\\ via the Doppler Effect}\\[2pt]
+       \large Numerical Programming --- Project 1}
+\author{Anzor Datunashvili\\ Kutaisi International University}
+\date{1 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+A single microphone records a car driving past. The tone it hears drops from a higher
+frequency $f_a$ (approach) to a lower one $f_r$ (recede), and the speed follows from
+$v = c\,(f_a-f_r)/(f_a+f_r)$, without knowing the emitted frequency. I build the estimator
+from four numerical tools: \emph{interpolation} of the spectral peak, \emph{k-means
+clustering} of the frequency track, \emph{numerical differentiation} for the pass time,
+and a \emph{least-squares approximation} of the whole curve. Synthetic recordings with an
+exactly known speed allow a quantitative error and sensitivity analysis against noise,
+window length, speed, floating-point precision, step size and temperature. The final
+estimator has a speed error below $0.5\%$ for $40$--$150$\,km/h at SNR $\geq -5$\,dB.
+\end{abstract}
+
+% ---------------------------------------------------------------------------
+\section{Problem and motivation}
+Speed checks normally need radar or two timed sensors. A phone already has a microphone,
+so a cheap alternative is to infer the speed from the Doppler shift of the engine or tyre
+tone in a pass-by recording (traffic surveys, residential streets, education). The task is
+well defined: \textbf{input} a mono recording $x(t)$ sampled at $f_s$; \textbf{output}
+the speed $v$ (and as by-products the pass time $t_c$ and closest distance $d$).
+The difficulty is numerical: the shift is small ($\approx 11\%$ at 72\,km/h), the FFT
+resolves frequency only up to one bin, and frames near the pass are in transition.
+
+% ---------------------------------------------------------------------------
+\section{Model}
+A source with tone $f_0$ moves past a stationary observer. Far before and far after the
+pass the observed frequencies are
+\begin{equation}
+  f_a = f_0\,\frac{c}{c-v},\qquad f_r = f_0\,\frac{c}{c+v}
+  \quad\Longrightarrow\quad
+  v = c\,\frac{f_a-f_r}{f_a+f_r},\qquad f_0=\frac{2f_af_r}{f_a+f_r},
+  \label{eq:inv}
+\end{equation}
+so the unknown $f_0$ cancels. The speed of sound depends on air temperature,
+$c(T)=331.3\sqrt{1+T/273.15}$\,m/s. For the whole pass-by (straight line, distance $d$,
+$v\ll c$) the first-order model is
+\begin{equation}
+  f(t) = M - H\,\frac{t-t_c}{\sqrt{(t-t_c)^2+\tau^2}},\qquad
+  f_{a,r}=M\pm H,\quad v=c\,\frac{H}{M},\quad d=v\tau .
+  \label{eq:model}
+\end{equation}
+Its slope at the pass is $f'(t_c)=-H/\tau=-f_0v^2/(c\,d)$, which gives $d$ from a
+derivative.
+
+\paragraph{Conditioning.} Differentiating \eqref{eq:inv},
+$\bigl|\partial\ln v/\partial\ln f_a\bigr|=\bigl|\partial\ln v/\partial\ln f_r\bigr|
+=2f_af_r/(f_a^2-f_r^2)$, so the relative condition number (1-norm over both inputs) is
+\begin{equation}
+  \kappa = \frac{4f_af_r}{f_a^2-f_r^2}\;\approx\;\frac{c}{v}.
+  \label{eq:kappa}
+\end{equation}
+A relative frequency error $\varepsilon$ causes up to $\kappa\varepsilon$ relative speed
+error: $\kappa\approx 17$ at 72\,km/h but $\approx 1200$ at 1\,km/h. Slow vehicles are
+intrinsically ill-conditioned, whatever the algorithm.
+
+% ---------------------------------------------------------------------------
+\section{Method and NP concepts}
+Table~\ref{tab:pipeline} lists the pipeline (\texttt{code/python/doppler/}); every
+numerical routine is implemented from scratch with NumPy.
+
+\begin{table}[h]
+\centering\small
+\caption{Pipeline, course algorithms and supporting NP concepts.}
+\label{tab:pipeline}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Step & Technique & Course algorithm / NP concept \\
+\midrule
+1 & STFT, Hann window, $N_\text{FFT}\approx0.2$\,s, hop $N/8$ & --- \\
+2 & peak bin + parabola through 3 log-magnitudes & \textbf{interpolation}, approximation\\
+3 & running median + central difference $df/dt$ & \textbf{numerical differentiation}\\
+4 & k-means ($k=2$, k-means++, 2-norm), gated & \textbf{clustering}, vector norms\\
+5 & Levenberg--Marquardt fit of \eqref{eq:model} & \textbf{approximation of data}\\
+6 & $v$ from \eqref{eq:inv}, $\kappa$ from \eqref{eq:kappa} & \textbf{floating point, stability}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Interpolation (why).} With $f_s=16$\,kHz and $N=4096$ one bin is 3.9\,Hz, while
+$f_a-f_r\approx25$\,Hz; rounding to bin centres alone gives a $\sim10\%$ speed error. For a
+peak bin $k$ with neighbours $\alpha,\beta,\gamma$, the vertex of the parabola through
+the three points is at offset
+$p=\tfrac12(\alpha-\gamma)/(\alpha-2\beta+\gamma)\in[-\tfrac12,\tfrac12]$, giving
+$\hat f=(k+p)f_s/N$. Using $\log$ magnitudes is exact for a Gaussian main lobe and close
+for Hann.
+
+\textbf{Numerical differentiation (why).} The pass time is where $f$ falls fastest, i.e.\
+the minimum of $f'(t)$. I use the symmetric difference
+$f'(t_i)\approx (f_{i+h}-f_{i-h})/(t_{i+h}-t_{i-h})$ on the median-smoothed track. Its
+error has two parts: truncation $\approx\tfrac{h^2}{6}|f'''|$ (grows with $h$) and noise
+amplification $\approx\sigma/(\sqrt2\,h)$ (grows as $h$ shrinks), so $h$ is a real
+trade-off (E5). Frames with $|f'|>0.25\max|f'|$ are labelled \emph{transition}.
+
+\textbf{Clustering (why).} Before the pass the track sits near $f_a$, after it near $f_r$:
+two groups in 1-D. Lloyd's k-means minimises the within-cluster sum of squared 2-norms;
+k-means++ seeding and 5 seeded restarts make it deterministic. The higher centroid is
+$f_a$. Transition frames are excluded (\emph{gated}), because they pull both centroids
+towards the middle.
+
+\textbf{Approximation (why).} Even gated clustering is biased low when the recording
+ends before the plateaus are reached. Fitting \eqref{eq:model} to \emph{all} frames
+extrapolates the asymptotes $M\pm H$. The fit is a damped Gauss--Newton
+(Levenberg--Marquardt) iteration with the analytic Jacobian, started from the k-means
+centroids and the derivative minimum; the 2-norm condition number of the Jacobian is
+reported as a sensitivity check.
+
+% ---------------------------------------------------------------------------
+\section{Experimental setup}
+Ground truth comes from a physically exact simulator (\texttt{synth.py}): a harmonic
+source ($f_0=220$\,Hz, 3 harmonics) at distance $d=10$\,m, with the exact retarded
+emission time (closed-form root of a quadratic), $1/r$ spreading, and white noise at a
+given SNR. $f_s=16$\,kHz, 6\,s, $T=20\,^\circ$C. Error is the relative speed error
+$|\hat v - v|/v$, averaged over 5--10 noise seeds per setting. All seeds are fixed;
+\texttt{run\_all.py} reproduces every figure and table in 11\,s.
+
+% ---------------------------------------------------------------------------
+\section{Results and error / sensitivity analysis}
+
+\textbf{E0 --- demo.} At 72\,km/h, SNR 15\,dB the estimate is $71.70$\,km/h ($0.41\%$
+error); $\hat f_a=233.56$\,Hz (true $233.61$), $\hat f_r=207.94$ ($207.89$), $\hat t_c=3.04$\,s
+($3.03$), $\hat d=9.92$\,m ($10.00$), $\kappa=17.2$ (Fig.~\ref{fig:e0}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\linewidth]{fig_e0_demo.png}
+\caption{E0: spectrogram; interpolated peak track with k-means clusters, excluded
+transition and least-squares fit; central-difference derivative (minimum = pass time).}
+\label{fig:e0}
+\end{figure}
+
+\textbf{E1 --- noise and interpolation method.} Table~\ref{tab:e1}. Without interpolation
+the error is a constant $10.5\%$ bias (bin quantisation). The linear parabola reduces it
+to $1.6\%$, the log-parabola to $0.39\%$, a $27\times$ improvement. The estimator is stable
+down to SNR $-5$\,dB and breaks down at $-10$\,dB, where the peak search locks onto noise
+in some seeds (std $159\%$).
+
+\begin{table}[h]
+\centering\small
+\caption{E1: mean relative speed error [\%] vs SNR (72\,km/h, 10 seeds).}
+\label{tab:e1}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+SNR [dB] & $-10$ & $-5$ & 0 & 10 & 20 & 30\\
+\midrule
+none          & 87.4 & 10.48 & 10.51 & 10.54 & 10.49 & 10.48\\
+parabolic     & 81.6 & 1.68 & 1.64 & 1.64 & 1.64 & 1.64\\
+log-parabolic & 80.4 & \textbf{0.26} & \textbf{0.35} & \textbf{0.39} & \textbf{0.39} & \textbf{0.38}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{E2 --- window length (parameter).} With log-parabolic interpolation the error is
+$2.37\%$ at $N=512$ (bin 31\,Hz), minimal $0.19\%$ at $N=2048$ and grows again to
+$0.78\%$ at $N=16384$: long windows (1\,s) smear the changing frequency in time. Without
+interpolation the error oscillates ($5.7\%$, $10.5\%$, $5.3\%$) because it depends on where
+$f_a,f_r$ fall relative to bin centres. Interpolation makes the method insensitive to this
+choice.
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{fig_e1_snr.png}\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{fig_e3_speed.png}\end{subfigure}
+\caption{Left: E1, error vs SNR for three interpolation methods. Right: E3, error vs true
+speed for plain k-means, gated k-means and the least-squares fit.}
+\label{fig:e1e3}
+\end{figure}
+
+\textbf{E3 --- true speed.} Table~\ref{tab:e3}. Plain k-means is always biased low
+(transition frames), gating removes about two thirds of that bias, and the least-squares
+fit is below $1\%$ for $v\geq40$\,km/h and $0.18\%$ at 80\,km/h. At 10\,km/h even the fit has
+$4.4\%$ error: $\kappa\approx120$ and $\tau=d/v=3.6$\,s, so the 6\,s recording never
+reaches the plateaus.
+
+\begin{table}[h]
+\centering\small
+\caption{E3: mean relative speed error [\%] vs true speed (SNR 15\,dB, 5 seeds).}
+\label{tab:e3}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+$v$ [km/h] & 10 & 20 & 40 & 60 & 80 & 120 & 150\\
+\midrule
+k-means (plain) & 65.9 & 44.3 & 26.3 & 18.6 & 14.5 & 10.0 & 8.2\\
+k-means (gated) & 52.6 & 19.2 & 9.7 & 7.1 & 5.3 & 3.5 & 2.8\\
+least squares   & \textbf{4.4} & \textbf{3.1} & \textbf{0.85} & \textbf{0.42} & \textbf{0.18} & \textbf{0.15} & \textbf{0.01}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{E4 --- floating point and quantisation (precision).} I evaluated \eqref{eq:inv}
+with inputs rounded to float16/32/64 for $v=0.1$--$60$\,m/s. The measured
+$|\partial\ln v/\partial\ln f_a|$ equals $\kappa/2$, as predicted. The observed error stays
+below the bound $\kappa u$: at $v=1$\,m/s ($\kappa\approx340$) float16 ($u=4.9\cdot10^{-4}$)
+gives $4.8\%$ error, float32 $1.1\cdot10^{-6}$ and float64 $4.5\cdot10^{-17}$. So float32 is
+enough, float16 is not for slow vehicles. Quantising the \emph{audio} to $b$ bits has no
+effect for $b\geq6$ ($0.38\%$), little at 4 bits ($0.43\%$) and fails at 3 bits ($49\%$).
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}{0.60\linewidth}\includegraphics[width=\linewidth]{fig_e4_precision.png}\end{subfigure}\hfill
+\begin{subfigure}{0.38\linewidth}\includegraphics[width=\linewidth]{fig_e5_diff_step.png}\end{subfigure}
+\caption{Left: E4, rounding error of $v(f_a,f_r)$ in three precisions vs the bound
+$\kappa u$, and error vs audio bit depth. Right: E5, error of the derivative-based
+quantities vs half-stencil $h$.}
+\label{fig:e4e5}
+\end{figure}
+
+\textbf{E5 --- differentiation step (parameter).} At SNR 5\,dB the pass-time error has an
+interior minimum ($49$\,ms at $h=1$, $21$\,ms at $h=4$, $36$\,ms at $h=16$): noise amplification
+dominates for small $h$, truncation for large $h$. The slope error grows monotonically
+($1.3\%\to31\%$) because the median filter has already removed most noise, so truncation
+dominates. The distance $d\propto v^2/f'$ is best at $h=8$ ($0.7\%$), partly by error
+cancellation. The default $h=2$ is a compromise; the speed itself comes from the fit and
+does not depend on $h$.
+
+\textbf{E6 --- temperature (data/model perturbation).} Assuming the wrong air
+temperature scales $c$ and therefore $v$ by $c(T_\text{assumed})/c(T_\text{true})$: from
+$-5.6\%$ at $-10\,^\circ$C to $+3.0\%$ at $40\,^\circ$C. The measured curve is parallel to this
+prediction, shifted by the method's own $-0.39\%$ bias, so about $0.17\%$ per $^\circ$C.
+This is larger than the numerical error, so $T$ must be measured.
+
+\FloatBarrier
+% ---------------------------------------------------------------------------
+\section{Discussion and limitations}
+Sub-bin interpolation is the single largest gain ($10.5\%\to0.39\%$), and the
+least-squares fit removes the clustering bias. The remaining error is dominated by the
+physics: conditioning $\kappa\approx c/v$ at low speeds and the assumed temperature.
+Limitations: synthetic signals with a stable tone, a straight path and no wind or
+reflections; real engines change pitch with gear and throttle, which the model does not
+include. A React web app (\texttt{code/web}) ports the same algorithm for interactive use
+on real recordings; all results in this report come from the Python code.
+Further details are in the supplementary document
+(\texttt{supplementary/p1\_np\_datunashvili\_anzor\_supplementary.md}).
+
+% ---------------------------------------------------------------------------
+\section{AI Usage and Transparency}\label{sec:ai}
+
+\textbf{Tools used.} Claude (Anthropic), used through the Claude Code assistant in VS Code.
+
+\textbf{What I did myself.} The problem idea (estimating vehicle speed from the Doppler
+shift in pass-by audio) and the overall method are my own. I wrote every numerical function
+in \texttt{code/python/doppler/}: the STFT and peak tracking, the parabolic peak
+interpolation, the central-difference derivative, k-means, the least-squares pass-by fit
+and the speed estimator.
+
+\textbf{AI-assisted tasks.}
+\begin{itemize}
+  \item \emph{Method planning:} the AI helped me refine \emph{how} to use interpolation
+        (sub-bin refinement of the spectral peak with a parabola through three bins, in
+        linear and log magnitude) and suggested a list of functions to write. I then
+        implemented those functions myself.
+  \item \emph{Refactoring:} the AI refactored my Python code for readability (naming,
+        module layout, comments and docstrings). It did not change the logic of any
+        function I wrote.
+  \item \emph{Web application:} the React app and its connection to the Python results (a
+        JavaScript port of the same algorithm plus precomputed benchmark data) were built
+        with AI assistance. The app only visualises the method.
+  \item \emph{Documents:} the AI helped draft and typeset this report and the presentation
+        from my results.
+\end{itemize}
+
+\textbf{How I reviewed and validated the output.}
+\begin{itemize}
+  \item After refactoring, I re-ran \texttt{run\_all.py} (fixed seeds) and checked that the
+        results matched the ones from my original code.
+  \item I checked AI-written formulas by hand. For the central difference, the truncation
+        error $(h^2/6)|f'''|$ and the noise term $\sigma/(\sqrt2\,h)$ follow from a Taylor
+        expansion and $\operatorname{Var}[(f_{+}-f_{-})/2h]=2\sigma^2/(4h^2)$. I re-derived
+        $\kappa$ in \eqref{eq:kappa} and checked it numerically in E4 (measured
+        $=\kappa/2$ per input). I measured the step-size trade-off in E5 instead of trusting
+        the formula alone.
+  \item All estimates are compared against the known ground-truth speeds of the synthetic
+        recordings (E0--E6), so a wrong formula shows up as a measurable error.
+  \item I checked that the web app's estimates on the sample files match the Python
+        estimates.
+\end{itemize}
+
+\textbf{Limitations and risks identified.}
+\begin{itemize}
+  \item AI explanations can sound right but be wrong (wrong error constants, or claims of
+        ``exact'' interpolation that only hold for one window shape, or overstated
+        conclusions from a plot). I accepted error formulas only after deriving them
+        myself or checking them numerically.
+  \item Refactoring can silently change behaviour (off-by-one indexing, edge handling); I
+        guarded against this by comparing results before and after.
+  \item The web app is a second, AI-assisted implementation; the Python code is the single
+        source of truth for this report.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\section*{Declaration}
+I declare that I have read and understand all the material I have submitted, including any
+supplementary documents.
+
+\medskip
+\noindent Name: \textbf{Anzor Datunashvili}\hfill Date: \textbf{01.12.2026}
+
+\end{document}
